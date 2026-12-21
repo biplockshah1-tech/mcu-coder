@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MCU Coder: AI code for Arduino &amp; ESP32</title>
+<meta name="description" content="MCU Coder: describe what you want and get Arduino and ESP32 code, a parts list and a wiring diagram.">
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--text:#14181f;--muted:#5d6675;--line:#dde1e8;--accent:#0a7c66;--accent-t:#fff;--code-bg:#0f1720;--code-t:#d7e3f0;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1116;--card:#171b22;--text:#e8ecf2;--muted:#9aa4b2;--line:#2a313c;--accent:#2fc9a6;--accent-t:#04201a;--code-bg:#080b10;--code-t:#d7e3f0}}
+:root[data-theme="dark"]{--bg:#0e1116;--card:#171b22;--text:#e8ecf2;--muted:#9aa4b2;--line:#2a313c;--accent:#2fc9a6;--accent-t:#04201a;--code-bg:#080b10;--code-t:#d7e3f0}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:720px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:1.5rem;margin:0 0 4px}
+.sub{color:var(--muted);margin:0 0 18px;font-size:.95rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+label{display:block;font-weight:600;font-size:.85rem;margin:0 0 6px}
+select,textarea{width:100%;font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px}
+textarea{min-height:100px;resize:vertical}
+.row{margin-bottom:14px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:999px;padding:5px 11px;font-size:.82rem;cursor:pointer}
+button.primary{width:100%;background:var(--accent);color:var(--accent-t);border:0;border-radius:10px;padding:13px;font:inherit;font-weight:700;cursor:pointer}
+button.primary:disabled{opacity:.6}
+.info{font-size:.82rem;color:var(--muted);margin-top:8px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}.refine{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}.refine textarea{min-height:64px;margin-bottom:10px}
+.bar button{flex:1 1 40%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:9px;padding:9px;font:inherit;font-size:.9rem;cursor:pointer}
+.out{overflow-x:auto}
+pre{margin:0;background:var(--code-bg);color:var(--code-t);border-radius:10px;padding:14px;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;white-space:pre;overflow-x:auto}
+.diag{background:#fff;border:1px solid var(--line);border-radius:10px;margin-top:12px;overflow-x:auto;padding:6px}.diag img{display:block;width:100%;min-width:480px;height:auto}
+.notes{white-space:pre-wrap;font-size:.92rem;margin-top:12px}
+.err{color:#c0392b;font-size:.9rem;margin-top:10px}
+.hide{display:none}
+</style>
+</head>
+<body>
+<main>
+<h1>MCU Coder</h1>
+<p class="sub">Describe what your board should do. Get a ready-to-upload sketch plus an exact parts list.</p>
+
+<div class="card">
+  <div class="row">
+    <label for="board">Board</label>
+    <select id="board"></select>
+    <div class="info" id="boardInfo"></div>
+  </div>
+  <div class="row">
+    <label for="prompt">What should it do?</label>
+    <textarea id="prompt" placeholder="e.g. Read a DHT22 on a pin and print temperature every 2 seconds"></textarea>
+    <div class="chips" id="chips"></div>
+  </div>
+  <button class="primary" id="go">Generate code</button>
+  <div class="err hide" id="err"></div>
+</div>
+
+<div class="card hide" id="histCard"><label>Recent projects</label><div class="chips" id="hist"></div></div>
+
+<div class="card hide" id="result">
+  <div class="bar">
+    <button id="copy">Copy code</button>
+    <button id="dl" class="hide">Save .ino</button>
+    <button id="dlsvg" class="hide">Save diagram (JPG)</button>
+    <button id="dlnotes" class="hide">Save parts &amp; wiring (.txt)</button>
+  </div>
+  <div class="out"><pre id="code"></pre></div>
+  <div class="diag hide" id="diagWrap"><img id="diagram" alt="Wiring diagram"></div>
+  <div class="notes" id="notes"></div>
+  <div class="refine"><label for="change">Change something</label><textarea id="change" placeholder="e.g. Make it blink faster, or add a buzzer on another pin"></textarea><button class="primary" id="refine">Update code</button></div>
+  <div class="info">Always double-check wiring and voltage before powering your board.</div>
+</div>
+</main>
+
+<script>
+const BOARDS = {
+  "Arduino Uno": "ATmega328P, 5V logic, 16 MHz, 2 KB RAM. Digital pins 2–13, analog A0–A5, PWM on 3,5,6,9,10,11. I2C on A4 (SDA) and A5 (SCL). No Wi-Fi or Bluetooth. Built-in LED on pin 13.",
+  "Arduino Nano": "ATmega328P, 5V logic, 16 MHz, 2 KB RAM. Pinout like the Uno plus analog A6 and A7 (input only). I2C on A4 and A5. No Wi-Fi. Built-in LED on pin 13.",
+  "Arduino Mega 2560": "ATmega2560, 5V logic, 8 KB RAM, 54 digital pins, 16 analog inputs. I2C on pins 20 (SDA) and 21 (SCL). Several hardware serial ports.",
+  "ESP32 (DevKit)": "Dual-core, 3.3V logic (not 5V tolerant), Wi-Fi and Bluetooth. ADC1 pins (32–39) work with Wi-Fi, ADC2 does not. I2C default SDA 21, SCL 22. Input-only pins 34–39. Avoid strapping pins 0, 2, 12, 15 for general use. Built-in LED usually on GPIO 2.",
+  "ESP8266 (NodeMCU)": "3.3V logic, Wi-Fi, one analog pin A0 (0–1V on bare chip, 0–3.3V on NodeMCU). Use D-pin labels carefully. I2C default D2 (SDA), D1 (SCL). Built-in LED on D4 (active LOW).",
+  "Raspberry Pi Pico": "RP2040, 3.3V logic, dual-core. Use the Arduino-Pico core. I2C0 default GP4 (SDA), GP5 (SCL). ADC on GP26–GP28. Built-in LED is LED_BUILTIN.",
+  "Arduino Nano ESP32": "ESP32-S3 based, 3.3V logic, Wi-Fi and Bluetooth. Uses Arduino pin names D2–D13 and A0–A7. I2C on A4 (SDA) and A5 (SCL)."
+};
+const IDEAS = ["Blink an LED","Read a DHT22 sensor","Control a servo with a potentiometer","Ultrasonic distance sensor HC-SR04","Wi-Fi web server to toggle an LED","Traffic light with 3 LEDs","Soil moisture sensor with buzzer alert","Show temperature on an OLED display"];
+
+// Leave empty when the page and /api are on the same site (Vercel). Set to your Vercel URL if you host this page elsewhere (for example GitHub Pages).
+const API_BASE = "";
+const $ = id => document.getElementById(id);
+const boardSel = $("board");
+Object.keys(BOARDS).forEach(b => { const o = document.createElement("option"); o.textContent = b; boardSel.appendChild(o); });
+boardSel.value = "ESP32 (DevKit)";
+const showInfo = () => { $("boardInfo").textContent = BOARDS[boardSel.value]; };
+boardSel.addEventListener("change", showInfo); showInfo();
+IDEAS.forEach(t => { const c = document.createElement("button"); c.className = "chip"; c.type = "button"; c.textContent = t; c.onclick = () => { $("prompt").value = t; }; $("chips").appendChild(c); });
+
+let diagSvg = "", fullText = "", codeOnly = "", busy = false;
+$("dl").classList.remove("hide");
+function saveFile(name, blob) { const u = URL.createObjectURL(blob), a = document.createElement("a"); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 2000); }
+
+function showErr(m) { const e = $("err"); e.textContent = m; e.classList.toggle("hide", !m); }
+
+const PINS = {
+  "Arduino Uno": {c:"#00878f", L:["5V","3V3","GND","GND","VIN","A0","A1","A2","A3","A4","A5"], R:["D13","D12","D11","D10","D9","D8","D7","D6","D5","D4","D3","D2","D1","D0"]},
+  "Arduino Nano": {c:"#1e5a9c", L:["D13","3V3","AREF","A0","A1","A2","A3","A4","A5","A6","A7","5V","RST","GND","VIN"], R:["D12","D11","D10","D9","D8","D7","D6","D5","D4","D3","D2","GND","RST","RX0","TX1"]},
+  "Arduino Mega 2560": {c:"#00878f", L:["5V","3V3","GND","VIN","A0","A1","A2","A3","A4","A5","A6","A7","A8","A9","A10","A11","A12","A13","A14","A15"], R:["D0","D1","D2","D3","D4","D5","D6","D7","D8","D9","D10","D11","D12","D13","D14","D15","D16","D17","D18","D19","D20","D21","GND"]},
+  "ESP32 (DevKit)": {c:"#202428", L:["EN","36","39","34","35","32","33","25","26","27","14","12","13","GND","VIN"], R:["23","22","TX0","RX0","21","19","18","5","17","16","4","2","15","GND","3V3"]},
+  "ESP8266 (NodeMCU)": {c:"#202428", L:["A0","SD3","SD2","SD1","CMD","SD0","CLK","GND","3V3","EN","RST","GND","VIN"], R:["D0","D1","D2","D3","D4","3V3","GND","D5","D6","D7","D8","RX","TX","GND","3V3"]},
+  "Raspberry Pi Pico": {c:"#2e8b57", L:["GP0","GP1","GP2","GP3","GP4","GP5","GP6","GP7","GP8","GP9","GP10","GP11","GP12","GP13","GP14","GP15","GND"], R:["GP16","GP17","GP18","GP19","GP20","GP21","GP22","RUN","GP26","GP27","GP28","3V3","GND","VSYS","VBUS"]}
+};
+const AVR_ALT = {D13:"SCK",D12:"MISO",D11:"~MOSI",D10:"~SS",D9:"~",D6:"~",D5:"~",D3:"~INT1",D2:"INT0",D1:"TX",D0:"RX",A4:"SDA",A5:"SCL",A6:"in",A7:"in"};
+const ALT = {
+  "Arduino Uno": AVR_ALT, "Arduino Nano": AVR_ALT, "Arduino Nano ESP32": AVR_ALT,
+  "Arduino Mega 2560": {D0:"RX0",D1:"TX0",D2:"~",D3:"~",D4:"~",D5:"~",D6:"~",D7:"~",D8:"~",D9:"~",D10:"~",D11:"~",D12:"~",D13:"~LED",D14:"TX3",D15:"RX3",D16:"TX2",D17:"RX2",D18:"TX1",D19:"RX1",D20:"SDA",D21:"SCL"},
+  "ESP32 (DevKit)": {"21":"SDA","22":"SCL","23":"MOSI","19":"MISO","18":"SCK","5":"SS","34":"in","35":"in","36":"in","39":"in","25":"DAC1","26":"DAC2","2":"LED","32":"ADC","33":"ADC"},
+  "ESP8266 (NodeMCU)": {D1:"SCL",D2:"SDA",D4:"LED",D5:"SCK",D6:"MISO",D7:"MOSI",D8:"SS",A0:"ADC"},
+  "Raspberry Pi Pico": {GP0:"TX",GP1:"RX",GP4:"SDA",GP5:"SCL",GP16:"MISO",GP18:"SCK",GP19:"MOSI",GP26:"ADC0",GP27:"ADC1",GP28:"ADC2"}
+};
+PINS["Arduino Nano ESP32"] = Object.assign({}, PINS["Arduino Nano"], {c:"#0d6e7a"});
+const WIRE_FMT = '{"components":[{"id":"led1","label":"Red LED 5mm","pins":["Anode (+)","Cathode (-)"]}],"wires":[{"from":"D13","to":"led1","pin":"Anode (+)","label":"via 220 ohm"},{"from":"GND","to":"led1","pin":"Cathode (-)"}]}';
+function pinList(b) { const p = PINS[b]; return p.L.concat(p.R).filter((x, i, a) => a.indexOf(x) === i).join(", "); }
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function cut(t, n) { t = String(t == null ? "" : t); return t.length > n ? t.slice(0, n - 1) + "…" : t; }
+
+function zig(x, y, w, n) { let d = "M" + x + " " + y; for (let i = 0; i < n; i++) d += " h" + w + " v" + (i % 2 ? -8 : 8) + " h" + (-w) + " v8"; return d; }
+function T(x, y, t, sz, fill, anc) { return '<text x="' + x + '" y="' + y + '" font-size="' + (sz || 9) + '" fill="' + (fill || "#fff") + '" text-anchor="' + (anc || "middle") + '">' + esc(t) + '</text>'; }
+function boardArt(board, BX, BY, BW, BH, TOP) {
+  const cx = BX + BW / 2; let g = "";
+  [[10, 10], [BW - 10, 10], [10, BH - 10], [BW - 10, BH - 10]].forEach(h => { g += '<circle cx="' + (BX + h[0]) + '" cy="' + (BY + h[1]) + '" r="4" fill="#fff" stroke="#00000066"/>'; });
+  const usb = (w, h, col) => '<rect x="' + (cx - w / 2) + '" y="' + (BY - 14) + '" width="' + w + '" height="' + h + '" rx="3" fill="' + (col || "#c5cbd3") + '" stroke="#555"/><rect x="' + (cx - w / 2 + 6) + '" y="' + (BY - 8) + '" width="' + (w - 12) + '" height="' + (h - 14) + '" fill="#8a929c"/>';
+  const btn = (x, y, lab, col) => '<circle cx="' + x + '" cy="' + y + '" r="7" fill="' + (col || "#ddd") + '" stroke="#444"/>' + T(x, y + 17, lab, 7, "#fff");
+  const led = (x, y, col, lab) => '<rect x="' + (x - 4) + '" y="' + (y - 3) + '" width="8" height="6" rx="1" fill="' + col + '"/>' + T(x, y + 12, lab, 6.5, "#fff");
+  const chip = (w, h, x, y, lab, rot) => '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="2" fill="#1b1b1b" stroke="#000"/><circle cx="' + (x + 6) + '" cy="' + (y + 6) + '" r="2" fill="#555"/>' + (rot ? '<text transform="translate(' + (x + w / 2 + 3) + ' ' + (y + h / 2) + ') rotate(-90)" font-size="8" fill="#ccc" text-anchor="middle">' + esc(lab) + '</text>' : T(x + w / 2, y + h / 2 + 3, lab, 7, "#ccc"));
+  if (/Uno|Mega/.test(board)) {
+    g += '<rect x="' + (BX + 14) + '" y="' + (BY - 14) + '" width="46" height="42" rx="3" fill="#c5cbd3" stroke="#555"/><rect x="' + (BX + 20) + '" y="' + (BY - 8) + '" width="34" height="28" fill="#8a929c"/>' + T(BX + 37, BY + 40, "USB-B", 7);
+    g += '<rect x="' + (BX + BW - 62) + '" y="' + (BY - 14) + '" width="48" height="42" rx="3" fill="#222" stroke="#000"/><circle cx="' + (BX + BW - 38) + '" cy="' + (BY + 8) + '" r="9" fill="#444"/>' + T(BX + BW - 38, BY + 40, "DC 7-12V", 7);
+    g += btn(cx, BY + 62, "RESET", "#d33") + led(cx - 24, BY + 90, "#2ecc71", "ON") + led(cx + 24, BY + 90, "#f1c40f", "L");
+    if (/Mega/.test(board)) g += chip(56, 56, cx - 28, TOP + 30, "ATMEGA2560"); else g += chip(40, 100, cx - 20, TOP + 30, "ATMEGA328P", 1);
+    g += '<rect x="' + (cx - 14) + '" y="' + (TOP + 150) + '" width="28" height="12" rx="6" fill="#d8dce2" stroke="#666"/>' + T(cx, TOP + 172, "16 MHz", 7);
+    g += T(cx, TOP + 200, "ARDUINO", 11, "#fff") + T(cx, TOP + 214, /Mega/.test(board) ? "MEGA 2560" : "UNO", 10, "#fff");
+  } else if (/Nano ESP32/.test(board)) {
+    g += usb(36, 26) + T(cx, BY + 24, "USB-C", 7) + btn(cx, BY + 58, "RST", "#ddd") + led(cx, BY + 86, "#e74c3c", "RGB");
+    g += '<rect x="' + (cx - 30) + '" y="' + (TOP + 90) + '" width="60" height="56" rx="2" fill="#c9ced6" stroke="#666"/>' + T(cx, TOP + 116, "u-blox", 8, "#222") + T(cx, TOP + 128, "NORA-W106", 7, "#222");
+    g += '<path d="' + zig(cx - 24, TOP + 160, 48, 4) + '" fill="none" stroke="#e6c34a" stroke-width="1.5"/>' + T(cx, TOP + 214, "NANO ESP32", 10);
+  } else if (/Nano/.test(board)) {
+    g += usb(44, 26) + T(cx, BY + 24, "MINI-USB", 7) + btn(cx, BY + 58, "RESET", "#d33") + led(cx - 24, BY + 88, "#2ecc71", "PWR") + led(cx + 24, BY + 88, "#f1c40f", "L");
+    g += chip(40, 40, cx - 20, TOP + 40, "ATMEGA328P") + chip(24, 24, cx - 12, TOP + 108, "CH340") + T(cx, TOP + 160, "ARDUINO", 10) + T(cx, TOP + 173, "NANO", 10);
+  } else if (/ESP32/.test(board)) {
+    g += usb(36, 26) + T(cx, BY + 24, "MICRO-USB", 6.5) + btn(cx - 22, BY + 58, "EN", "#ddd") + btn(cx + 22, BY + 58, "BOOT", "#ddd") + led(cx, BY + 90, "#3498db", "LED");
+    g += chip(24, 24, cx - 12, TOP + 20, "CP2102");
+    g += '<rect x="' + (cx - 32) + '" y="' + (TOP + 130) + '" width="64" height="86" rx="2" fill="#c9ced6" stroke="#666"/>' + T(cx, TOP + 168, "ESP-WROOM", 8, "#222") + T(cx, TOP + 180, "-32", 8, "#222") + T(cx, TOP + 196, "WiFi + BT", 7, "#444");
+    g += '<path d="' + zig(cx - 28, TOP + 232, 56, 5) + '" fill="none" stroke="#e6c34a" stroke-width="1.5"/>' + T(cx, TOP + 300, "ESP32 DEVKIT", 9);
+  } else if (/ESP8266/.test(board)) {
+    g += usb(36, 26) + T(cx, BY + 24, "MICRO-USB", 6.5) + btn(cx - 22, BY + 58, "RST", "#ddd") + btn(cx + 22, BY + 58, "FLASH", "#ddd") + chip(24, 24, cx - 12, TOP + 20, "CP2102");
+    g += '<rect x="' + (cx - 28) + '" y="' + (TOP + 100) + '" width="56" height="64" rx="2" fill="#c9ced6" stroke="#666"/>' + T(cx, TOP + 130, "ESP-12E", 8, "#222");
+    g += '<path d="' + zig(cx - 26, TOP + 176, 52, 5) + '" fill="none" stroke="#e6c34a" stroke-width="1.5"/>' + T(cx, TOP + 260, "NodeMCU", 10);
+  } else {
+    g += usb(36, 26) + T(cx, BY + 24, "MICRO-USB", 6.5) + '<rect x="' + (cx - 14) + '" y="' + (BY + 44) + '" width="28" height="14" rx="3" fill="#f5f5f5" stroke="#555"/>' + T(cx, BY + 70, "BOOTSEL", 7);
+    g += chip(36, 36, cx - 18, TOP + 40, "RP2040") + chip(24, 14, cx - 12, TOP + 92, "FLASH") + led(cx + 26, BY + 100, "#2ecc71", "LED") + T(cx, TOP + 150, "Raspberry Pi", 8) + T(cx, TOP + 162, "Pico", 10);
+    g += '<circle cx="' + (cx - 14) + '" cy="' + (BY + BH - 20) + '" r="2.5" fill="#e6c34a"/><circle cx="' + cx + '" cy="' + (BY + BH - 20) + '" r="2.5" fill="#e6c34a"/><circle cx="' + (cx + 14) + '" cy="' + (BY + BH - 20) + '" r="2.5" fill="#e6c34a"/>' + T(cx, BY + BH - 8, "SWD", 6.5);
+  }
+  return g;
+}
+function icon(label) {
+  const l = String(label || "").toLowerCase();
+  if (/(^|[^o])led/.test(l)) { const c = /green/.test(l) ? "#2ecc71" : /blue/.test(l) ? "#3498db" : /yellow/.test(l) ? "#f1c40f" : /white/.test(l) ? "#eee" : "#e53935"; return '<path d="M8 22 V16 M24 22 V16" stroke="#777" stroke-width="2"/><path d="M4 16 V10 a12 12 0 0 1 24 0 V16 Z" fill="' + c + '" stroke="#0004"/><ellipse cx="11" cy="8" rx="2.5" ry="4" fill="#fff6"/>'; }
+  if (/button|switch/.test(l)) return '<rect x="2" y="2" width="28" height="22" rx="3" fill="#444"/><circle cx="16" cy="13" r="8" fill="#ccc" stroke="#222"/>';
+  if (/servo/.test(l)) return '<rect x="2" y="6" width="28" height="18" rx="2" fill="#2f6fb5"/><circle cx="26" cy="15" r="5" fill="#eee" stroke="#555"/><rect x="26" y="2" width="3" height="10" fill="#eee"/>';
+  if (/oled|lcd|display|screen/.test(l)) return '<rect x="1" y="2" width="30" height="22" rx="2" fill="#111" stroke="#555"/><path d="M5 9 h14 M5 14 h20 M5 19 h10" stroke="#5cf" stroke-width="2"/>';
+  if (/buzzer|speaker/.test(l)) return '<circle cx="16" cy="13" r="12" fill="#222" stroke="#000"/><circle cx="16" cy="13" r="3" fill="#555"/><text x="16" y="8" font-size="7" fill="#ccc" text-anchor="middle">+</text>';
+  if (/ultrasonic|sr04|sr-04/.test(l)) return '<rect x="1" y="3" width="30" height="20" rx="2" fill="#2f6fb5"/><circle cx="9" cy="13" r="6" fill="#ccc" stroke="#444"/><circle cx="23" cy="13" r="6" fill="#ccc" stroke="#444"/>';
+  if (/motor|fan/.test(l)) return '<circle cx="16" cy="13" r="12" fill="#999" stroke="#444"/><text x="16" y="17" font-size="12" fill="#222" text-anchor="middle" font-weight="bold">M</text>';
+  if (/relay/.test(l)) return '<rect x="1" y="3" width="30" height="20" rx="2" fill="#2f6fb5"/><rect x="6" y="6" width="14" height="14" fill="#1a3d63"/><circle cx="26" cy="9" r="2" fill="#2ecc71"/>';
+  if (/dht|temp|humid|sensor|ldr|pir|mpu|bme|bmp/.test(l)) return '<rect x="4" y="2" width="24" height="22" rx="2" fill="#4aa3df" stroke="#235"/><path d="M10 8 h12 M10 13 h12 M10 18 h12" stroke="#235" stroke-width="1.5"/>';
+  return '<rect x="3" y="4" width="26" height="18" rx="2" fill="#222" stroke="#000"/><path d="M8 4 v-3 M16 4 v-3 M24 4 v-3 M8 22 v3 M16 22 v3 M24 22 v3" stroke="#aaa" stroke-width="2"/>';
+}
+function buildSvg(spec, board) {
+  const P = PINS[board];
+  if (!P || !spec || !Array.isArray(spec.wires)) return "";
+  const comps = (Array.isArray(spec.components) ? spec.components : []).slice(0, 8);
+  const BX = 230, BW = 180, BY = 70, TOP = 155, GAP = 22;
+  const alt = ALT[board] || {};
+  const rows = Math.max(P.L.length, P.R.length);
+  const BH = TOP - BY + rows * GAP + 10;
+  const pinXY = (s, i) => ({ side: s, x: s === "L" ? BX : BX + BW, y: TOP + i * GAP });
+  const find = (label, pref) => {
+    const out = [];
+    ["L", "R"].forEach(s => P[s].forEach((l, i) => { if (l === label) out.push(pinXY(s, i)); }));
+    return out.find(o => o.side === pref) || out[0] || null;
+  };
+  const byId = {};
+  const info = comps.map(c => { const o = { c, votes: 0, pv: 0, pins: Array.isArray(c.pins) ? c.pins.map(String) : [] }; byId[c.id] = o; return o; });
+  spec.wires.forEach(w => {
+    const o = byId[w.to]; if (!o) return;
+    const f = String(w.from), hits = ["L", "R"].filter(s => P[s].includes(f));
+    if (hits.length === 1) { if (/^(5V|3V3|VIN|GND|VBUS|VSYS|AREF|EN|RST|RUN)$/i.test(f)) o.pv += hits[0] === "L" ? -1 : 1; else o.votes += hits[0] === "L" ? -1 : 1; }
+  });
+  info.forEach(o => { const v = o.votes || o.pv; o.side = v < 0 ? "L" : "R"; });
+  let H = BY + BH + 50;
+  ["L", "R"].forEach(s => {
+    let y = 40;
+    info.filter(o => o.side === s).forEach(o => {
+      o.w = 170; o.h = Math.max(60, o.pins.length * 22 + 34); o.x = s === "L" ? 10 : 460; o.y = y; y += o.h + 16;
+    });
+    H = Math.max(H, y + 30);
+  });
+  let g = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 ' + H + '" font-family="Arial,Helvetica,sans-serif"><rect width="640" height="' + H + '" fill="#fff"/>';
+  g += '<rect x="' + BX + '" y="' + BY + '" width="' + BW + '" height="' + BH + '" rx="8" fill="' + P.c + '" stroke="#000" stroke-opacity=".5" stroke-width="1.5"/>';
+  g += boardArt(board, BX, BY, BW, BH, TOP);
+  ["L", "R"].forEach(s => P[s].forEach((l, i) => {
+    const p = pinXY(s, i), a = alt[l] || "";
+    g += '<rect x="' + (p.x - 5) + '" y="' + (p.y - 5) + '" width="10" height="10" rx="2" fill="#e6c34a" stroke="#8a6d0b"/><circle cx="' + p.x + '" cy="' + p.y + '" r="2" fill="#333"/>';
+    const lw = l.length * 5.6 + 4;
+    if (s === "L") {
+      g += '<text x="' + (p.x + 9) + '" y="' + (p.y + 3.5) + '" font-size="9.5" fill="#fff">' + esc(l) + '</text>';
+      if (a) g += '<text x="' + (p.x + 9 + lw) + '" y="' + (p.y + 3.5) + '" font-size="8" fill="#cfd8e3">' + esc(a) + '</text>';
+    } else {
+      g += '<text x="' + (p.x - 9) + '" y="' + (p.y + 3.5) + '" font-size="9.5" fill="#fff" text-anchor="end">' + esc(l) + '</text>';
+      if (a) g += '<text x="' + (p.x - 9 - lw) + '" y="' + (p.y + 3.5) + '" font-size="8" fill="#cfd8e3" text-anchor="end">' + esc(a) + '</text>';
+    }
+  }));
+  g += '<text x="' + (BX + BW / 2) + '" y="' + (BY + BH + 18) + '" font-size="12" font-weight="bold" text-anchor="middle" fill="#222">' + esc(board) + '</text>';
+  let nc = 0; const pal = ["#e67e22", "#2980b9", "#8e44ad", "#16a085", "#d35400", "#2c3e50"]; let k = 0;
+  let wires = "";
+  spec.wires.forEach(w => {
+    const o = byId[w.to]; if (!o) return;
+    const idx = o.pins.indexOf(String(w.pin)); if (idx < 0) return;
+    const f = String(w.from);
+    const a = find(f, o.side); if (!a) return;
+    const bx = o.side === "L" ? o.x + o.w : o.x, by = o.y + 34 + idx * 22;
+    const col = /^GND$/i.test(f) ? "#222" : /^(5V|3V3|VIN|VBUS|VSYS)$/i.test(f) ? "#d33" : pal[k++ % pal.length];
+    const cross = a.side !== o.side;
+    let d, mx, my;
+    if (cross) {
+      const n = nc++, ox = a.side === "L" ? BX - 14 - n * 5 : BX + BW + 14 + n * 5, ty = BY - 28 - n * 7, ox2 = a.side === "L" ? BX + BW + 14 + n * 5 : BX - 14 - n * 5;
+      d = "M" + a.x + " " + a.y + " H" + ox + " V" + ty + " H" + ox2 + " V" + by + " H" + bx;
+      mx = BX + BW / 2; my = ty;
+    } else {
+      const d1 = a.side === "L" ? -45 : 45, d2 = o.side === "L" ? 45 : -45;
+      d = "M" + a.x + " " + a.y + " C" + (a.x + d1) + " " + a.y + " " + (bx + d2) + " " + by + " " + bx + " " + by;
+      mx = (a.x + bx) / 2 + 3 * (d1 + d2) / 8; my = (a.y + by) / 2;
+    }
+    wires += '<path d="' + d + '" fill="none" stroke="' + col + '" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>';
+    if (w.label) {
+      if (/ohm|Ω|resistor/i.test(w.label)) wires += '<rect x="' + (mx - 13) + '" y="' + (my - 5) + '" width="26" height="10" rx="2" fill="#d9b382" stroke="#7a5a2a"/><path d="M' + (mx - 7) + ' ' + (my - 5) + ' v10 M' + (mx - 2) + ' ' + (my - 5) + ' v10 M' + (mx + 3) + ' ' + (my - 5) + ' v10" stroke="#c0392b" stroke-width="1.5"/>';
+      wires += '<text x="' + mx + '" y="' + (my - 9) + '" font-size="9" text-anchor="middle" fill="#222" stroke="#fff" stroke-width="3" paint-order="stroke">' + esc(cut(w.label, 22)) + '</text>';
+    }
+  });
+  let cg = "";
+  info.forEach(o => {
+    cg += '<rect x="' + o.x + '" y="' + o.y + '" width="' + o.w + '" height="' + o.h + '" rx="6" fill="#f3f5f8" stroke="#8b95a5"/>';
+    cg += '<text x="' + (o.x + 8) + '" y="' + (o.y + 18) + '" font-size="11" font-weight="bold" fill="#111">' + esc(cut(o.c.label || o.c.id, 24)) + '</text>';
+    const ix = o.side === "L" ? o.x + 8 : o.x + o.w - 40;
+    cg += '<g transform="translate(' + ix + ' ' + (o.y + o.h / 2 - 8) + ')">' + icon(o.c.label) + '</g>';
+    o.pins.forEach((p, i) => {
+      const px = o.side === "L" ? o.x + o.w : o.x, py = o.y + 34 + i * 22;
+      cg += '<circle cx="' + px + '" cy="' + py + '" r="4" fill="#e6c34a" stroke="#8a6d0b"/>';
+      cg += '<text x="' + (o.side === "L" ? px - 9 : px + 9) + '" y="' + (py + 3.5) + '" font-size="10" fill="#222" text-anchor="' + (o.side === "L" ? "end" : "start") + '">' + esc(cut(p, 16)) + '</text>';
+    });
+  });
+  const ly = H - 14;
+  g += wires + cg;
+  g += '<path d="M20 ' + ly + ' h22" stroke="#d33" stroke-width="3"/>' + T(48, ly + 3, "Power", 9, "#333", "start");
+  g += '<path d="M95 ' + ly + ' h22" stroke="#222" stroke-width="3"/>' + T(123, ly + 3, "Ground", 9, "#333", "start");
+  g += '<path d="M180 ' + ly + ' h22" stroke="#2980b9" stroke-width="3"/>' + T(208, ly + 3, "Signal", 9, "#333", "start");
+  g += T(630, ly + 3, "Pins labeled with GPIO / D numbers", 8, "#666", "end");
+  return g + "</svg>";
+}
+
+function split(text) {
+  let svg = "";
+  text = text.replace(/```json\n([\s\S]*?)(```|$)/i, (a, s, end) => { if (end) { try { svg = buildSvg(JSON.parse(s), boardSel.value); } catch (e) {} } return ""; });
+  const m = text.match(/```[a-z+]*\n([\s\S]*?)(```|$)/i);
+  const code = m ? m[1].replace(/\s+$/, "") : text;
+  const notes = m ? (text.slice(0, m.index) + text.slice(m.index + m[0].length)).trim() : "";
+  return { code, notes, svg };
+}
+
+let lastInstr = "", curId = 0;
+async function runApi(payload) {
+  try {
+    const resp = await fetch(API_BASE + "/api/generate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+    if (!resp.ok) { const j = await resp.json().catch(() => ({})); throw new Error(j.error || "Something went wrong. Please try again."); }
+    const reader = resp.body.getReader(), dec = new TextDecoder();
+    let acc = "";
+    for (;;) { const { done, value } = await reader.read(); if (done) break; acc += dec.decode(value, { stream: true }); fullText = acc; render(); }
+  } catch (e) { showErr(e && e.message ? e.message : "Something went wrong. Please try again."); }
+}
+function loadHist() { try { return JSON.parse(localStorage.getItem("mcu-history") || "[]"); } catch (e) { return []; } }
+function saveHist(entry) {
+  try { const h = loadHist().filter(x => x.id !== entry.id); h.unshift(entry); localStorage.setItem("mcu-history", JSON.stringify(h.slice(0, 8))); } catch (e) {}
+  drawHist();
+}
+function drawHist() {
+  const h = loadHist(), box = $("hist");
+  box.textContent = "";
+  $("histCard").classList.toggle("hide", !h.length);
+  h.forEach(x => {
+    const b = document.createElement("button"); b.className = "chip"; b.type = "button";
+    b.textContent = x.board.split(" (")[0] + ": " + (x.task.length > 28 ? x.task.slice(0, 27) + "…" : x.task);
+    b.onclick = () => { boardSel.value = x.board; showInfo(); $("prompt").value = x.task; fullText = x.text; lastInstr = x.instr; curId = x.id; render(); $("result").scrollIntoView({ behavior: "smooth" }); };
+    box.appendChild(b);
+  });
+}
+drawHist();
+
+$("refine").onclick = async () => {
+  const ch = $("change").value.trim();
+  if (!ch) { showErr("Describe the change first."); return; }
+  if (busy || !fullText) return;
+  showErr(""); busy = true; $("refine").disabled = true; $("refine").textContent = "Updating…";
+  await runApi({ board: boardSel.value, task: $("prompt").value.trim(), previous: fullText, change: ch });
+  busy = false; $("refine").disabled = false; $("refine").textContent = "Update code"; $("change").value = "";
+  if (fullText) saveHist({ id: curId || Date.now(), board: boardSel.value, task: $("prompt").value.trim(), text: fullText, instr: lastInstr });
+};
+
+$("dlnotes").onclick = async () => {
+  const n = split(fullText).notes;
+  if (!n) return;
+  saveFile("parts-and-wiring.txt", new Blob([n], { type: "text/plain" }));
+};
+
+$("go").onclick = async () => {
+  const task = $("prompt").value.trim();
+  if (!task) { showErr("Describe what you want the board to do first."); return; }
+  if (busy) return;
+  showErr(""); busy = true; fullText = ""; $("go").disabled = true; $("go").textContent = "Generating…";
+  const board = boardSel.value;
+  await runApi({ board, task });
+  busy = false; $("go").disabled = false; $("go").textContent = "Generate code";
+  if (fullText) { curId = Date.now(); saveHist({ id: curId, board, task, text: fullText, instr: "" }); }
+};
+
+function render() {
+  const s = split(fullText);
+  codeOnly = s.code;
+  $("result").classList.remove("hide");
+  $("code").textContent = s.code;
+  $("notes").textContent = s.notes;
+  const d = $("diagram");
+  if (s.svg && /^<svg[\s>]/i.test(s.svg)) {
+    const u = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(s.svg);
+    if (d.getAttribute("src") !== u) d.src = u;
+    $("diagWrap").classList.remove("hide");
+  } else { $("diagWrap").classList.add("hide"); }
+  diagSvg = s.svg || "";
+  $("dlsvg").classList.toggle("hide", !diagSvg);
+  $("dlnotes").classList.toggle("hide", !s.notes);
+}
+
+$("copy").onclick = async () => {
+  let ok = false;
+  try { await navigator.clipboard.writeText(codeOnly); ok = true; } catch (e) {
+    try { const t = document.createElement("textarea"); t.value = codeOnly; document.body.appendChild(t); t.select(); ok = document.execCommand("copy"); t.remove(); } catch (e2) {}
+  }
+  $("copy").textContent = ok ? "Copied ✓" : "Select the code and copy";
+  setTimeout(() => { $("copy").textContent = "Copy code"; }, 1800);
+};
+
+$("dlsvg").onclick = async () => {
+  let svg = diagSvg;
+  if (!svg) return;
+  if (!/xmlns=/.test(svg)) svg = svg.replace("<svg", '<svg xmlns="http://www.w3.org/2000/svg"');
+  try {
+    const vb = svg.match(/viewBox="\s*[-\d.]+[\s,]+[-\d.]+[\s,]+([\d.]+)[\s,]+([\d.]+)/) || [0, 640, 420];
+    const w = Math.round(vb[1] * 2), h = Math.round(vb[2] * 2);
+    svg = svg.replace(/<svg\b([^>]*)>/, (m, a) => "<svg" + a.replace(/\s(width|height)="[^"]*"/g, "") + ' width="' + w + '" height="' + h + '">');
+    const img = new Image();
+    await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg); });
+    const c = document.createElement("canvas"); c.width = w; c.height = h;
+    const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, w, h); x.drawImage(img, 0, 0, w, h);
+    const blob = await new Promise(r => c.toBlob(r, "image/jpeg", 0.92));
+    saveFile("wiring-diagram.jpg", blob);
+  } catch (e) {}
+};
+
+$("dl").onclick = async () => {
+  saveFile("sketch.ino", new Blob([codeOnly], { type: "text/plain" }));
+};
+</script>
+</body>
+</html>
