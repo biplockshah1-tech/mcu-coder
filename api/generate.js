@@ -5,7 +5,7 @@ const BOARDS = DATA.boards;
 const WIRE_FMT = DATA.wire_fmt;
 
 const env = (k, d) => process.env[k] || d;
-const DAILY_LIMIT = parseInt(env("DAILY_LIMIT_PER_IP", "10"), 10);
+const DAILY_LIMIT = parseInt(env("DAILY_LIMIT_PER_IP", "5"), 10);
 const MAX_TASK = parseInt(env("MAX_TASK_CHARS", "600"), 10);
 const MAX_TOKENS = parseInt(env("MAX_TOKENS", "4000"), 10);
 
