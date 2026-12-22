@@ -33,12 +33,50 @@ pre{margin:0;background:var(--code-bg);color:var(--code-t);border-radius:10px;pa
 .notes{white-space:pre-wrap;font-size:.92rem;margin-top:12px}
 .err{color:#c0392b;font-size:.9rem;margin-top:10px}
 .hide{display:none}
+
+/* ===== Robotics theme ===== */
+:root{color-scheme:dark;--bg:#050a12;--card:#0b1523;--text:#e4f0ff;--muted:#86a0bb;--line:#17304a;--accent:#22d3ee;--accent-t:#02131a;--accent2:#ff8a2b;--glow:rgba(34,211,238,.38);--grid:rgba(34,211,238,.06);--code-bg:#030810;--code-t:#bfe9ff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#050a12;--card:#0b1523;--text:#e4f0ff;--muted:#86a0bb;--line:#17304a;--accent:#22d3ee;--accent-t:#02131a;--accent2:#ff8a2b;--glow:rgba(34,211,238,.38);--grid:rgba(34,211,238,.06);--code-bg:#030810;--code-t:#bfe9ff}}
+:root[data-theme="dark"]{--bg:#050a12;--card:#0b1523;--text:#e4f0ff;--muted:#86a0bb;--line:#17304a;--accent:#22d3ee;--accent-t:#02131a;--accent2:#ff8a2b;--glow:rgba(34,211,238,.38);--grid:rgba(34,211,238,.06);--code-bg:#030810;--code-t:#bfe9ff}
+body{background-color:var(--bg);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:30px 30px}
+.brand{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.brand svg{width:46px;height:46px;flex:none;color:var(--accent);filter:drop-shadow(0 0 6px var(--glow))}
+h1,h2,label,.chip,.pname,.pbtn,.pill{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+h1{font-size:1.45rem;letter-spacing:.08em;text-transform:uppercase;margin:0}
+h2{font-size:1.1rem;letter-spacing:.08em;text-transform:uppercase;margin:0 0 4px}
+.pill{display:inline-block;font-size:.68rem;letter-spacing:.1em;color:var(--accent);border:1px solid var(--accent);border-radius:999px;padding:2px 8px;margin-top:4px}
+.sub{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.85rem}
+label{text-transform:uppercase;letter-spacing:.07em;font-size:.75rem;color:var(--accent)}
+.card{border-top:2px solid var(--accent);box-shadow:0 8px 30px -16px var(--glow)}
+select,textarea{border-color:var(--line)}
+select:focus,textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--glow)}
+.chip{font-size:.74rem}
+.chip:hover{border-color:var(--accent);color:var(--accent)}
+button.primary{text-transform:uppercase;letter-spacing:.1em;box-shadow:0 0 18px -2px var(--glow)}
+pre{border:1px solid var(--line)}
+.plans{margin-top:26px}
+.plan-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:14px}
+.plan{position:relative;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 16px 16px;display:flex;flex-direction:column}
+.plan.hot{border-color:var(--accent);box-shadow:0 0 26px -8px var(--glow)}
+.ptag{position:absolute;top:-11px;left:14px;background:var(--accent2);color:#fff;font:700 .65rem ui-monospace,Menlo,monospace;letter-spacing:.08em;text-transform:uppercase;padding:3px 9px;border-radius:999px}
+.pname{font-size:.9rem;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);font-weight:700}
+.pprice{font-size:1.9rem;font-weight:800;margin:6px 0 10px}
+.pprice span{font-size:.85rem;font-weight:500;color:var(--muted)}
+.plan ul{list-style:none;margin:0 0 16px;padding:0;font-size:.88rem;flex:1}
+.plan li{padding:5px 0 5px 20px;position:relative;border-bottom:1px dashed var(--line)}
+.plan li::before{content:"▸";position:absolute;left:0;color:var(--accent)}
+.pbtn{display:block;text-align:center;text-decoration:none;border-radius:10px;padding:11px;font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;font-weight:700;border:1px solid var(--accent);color:var(--accent)}
+.pbtn.on{background:var(--accent);color:var(--accent-t)}
+.pbtn.off{border-color:var(--line);color:var(--muted)}
 </style>
 </head>
 <body>
 <main>
-<h1>MCU Coder</h1>
-<p class="sub">Describe what your board should do. Get a ready-to-upload sketch plus an exact parts list.</p>
+<div class="brand">
+  <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M24 4v6"/><circle cx="24" cy="4" r="2" fill="currentColor"/><rect x="8" y="10" width="32" height="26" rx="7"/><circle cx="17" cy="22" r="3.6" fill="currentColor"/><circle cx="31" cy="22" r="3.6" fill="currentColor"/><path d="M17 30h14M21 30v3M27 30v3"/><path d="M4 20v8M44 20v8M16 42h16"/></svg>
+  <div><h1>MCU Coder</h1><span class="pill">● ROBOTICS AI ONLINE</span></div>
+</div>
+<p class="sub">// Describe your robot or circuit. Get code, parts and wiring.</p>
 
 <div class="card">
   <div class="row">
@@ -48,7 +86,7 @@ pre{margin:0;background:var(--code-bg);color:var(--code-t);border-radius:10px;pa
   </div>
   <div class="row">
     <label for="prompt">What should it do?</label>
-    <textarea id="prompt" placeholder="e.g. Read a DHT22 on a pin and print temperature every 2 seconds"></textarea>
+    <textarea id="prompt" placeholder="e.g. Obstacle-avoiding robot with an ultrasonic sensor and two motors"></textarea>
     <div class="chips" id="chips"></div>
   </div>
   <button class="primary" id="go">Generate code</button>
@@ -70,6 +108,11 @@ pre{margin:0;background:var(--code-bg);color:var(--code-t);border-radius:10px;pa
   <div class="refine"><label for="change">Change something</label><textarea id="change" placeholder="e.g. Make it blink faster, or add a buzzer on another pin"></textarea><button class="primary" id="refine">Update code</button></div>
   <div class="info">Always double-check wiring and voltage before powering your board.</div>
 </div>
+<section class="plans" id="plans">
+  <h2>Plans</h2>
+  <p class="sub">Starter is free today. Pro and Premium are coming soon.</p>
+  <div class="plan-grid" id="planGrid"></div>
+</section>
 </main>
 
 <script>
@@ -82,7 +125,7 @@ const BOARDS = {
   "Raspberry Pi Pico": "RP2040, 3.3V logic, dual-core. Use the Arduino-Pico core. I2C0 default GP4 (SDA), GP5 (SCL). ADC on GP26–GP28. Built-in LED is LED_BUILTIN.",
   "Arduino Nano ESP32": "ESP32-S3 based, 3.3V logic, Wi-Fi and Bluetooth. Uses Arduino pin names D2–D13 and A0–A7. I2C on A4 (SDA) and A5 (SCL)."
 };
-const IDEAS = ["Blink an LED","Read a DHT22 sensor","Control a servo with a potentiometer","Ultrasonic distance sensor HC-SR04","Wi-Fi web server to toggle an LED","Traffic light with 3 LEDs","Soil moisture sensor with buzzer alert","Show temperature on an OLED display"];
+const IDEAS = ["Obstacle-avoiding robot with HC-SR04 and L298N","Line-following robot with 2 IR sensors","Robotic arm with 4 servos","Bluetooth car controlled from a phone","Blink an LED","Read a DHT22 sensor","Control a servo with a potentiometer","Wi-Fi web server to toggle an LED"];
 
 // Leave empty when the page and /api are on the same site (Vercel). Set to your Vercel URL if you host this page elsewhere (for example GitHub Pages).
 const API_BASE = "";
@@ -302,6 +345,36 @@ function drawHist() {
     box.appendChild(b);
   });
 }
+const CONTACT_EMAIL = ""; // put your email here to turn the waitlist buttons into email links
+const PLANS = [
+  { name: "Starter", price: "Free", per: "", tag: "", live: true, cta: "Your current plan",
+    feats: ["5 code generations per day", "All supported boards", "Parts list and wiring diagram", "Follow-up changes and recent projects"] },
+  { name: "Pro", price: "$9", per: "/ month", tag: "Most popular", live: false, cta: "Join the waitlist",
+    feats: ["Higher daily limit", "Projects saved to your account", "Faster, priority generation", "Export a full project file"] },
+  { name: "Premium", price: "$19", per: "/ month", tag: "", live: false, cta: "Join the waitlist",
+    feats: ["Everything in Pro", "Compile check that fixes errors for you", "Early access to new boards and robot kits", "Priority support"] }
+];
+function drawPlans() {
+  const g = $("planGrid"); g.textContent = "";
+  PLANS.forEach(p => {
+    const c = document.createElement("div"); c.className = "plan" + (p.tag ? " hot" : "");
+    if (p.tag) { const t = document.createElement("div"); t.className = "ptag"; t.textContent = p.tag; c.appendChild(t); }
+    const n = document.createElement("div"); n.className = "pname"; n.textContent = p.name; c.appendChild(n);
+    const pr = document.createElement("div"); pr.className = "pprice"; pr.textContent = p.price;
+    if (p.per) { const s = document.createElement("span"); s.textContent = " " + p.per; pr.appendChild(s); }
+    c.appendChild(pr);
+    const ul = document.createElement("ul");
+    p.feats.forEach(f => { const li = document.createElement("li"); li.textContent = f; ul.appendChild(li); });
+    c.appendChild(ul);
+    let b;
+    if (p.live) { b = document.createElement("div"); b.className = "pbtn on"; b.textContent = p.cta; }
+    else if (CONTACT_EMAIL) { b = document.createElement("a"); b.className = "pbtn"; b.href = "mailto:" + CONTACT_EMAIL + "?subject=" + encodeURIComponent("MCU Coder " + p.name + " waitlist"); b.textContent = p.cta; }
+    else { b = document.createElement("div"); b.className = "pbtn off"; b.textContent = "Coming soon"; }
+    c.appendChild(b); g.appendChild(c);
+  });
+}
+drawPlans();
+
 drawHist();
 
 $("refine").onclick = async () => {
